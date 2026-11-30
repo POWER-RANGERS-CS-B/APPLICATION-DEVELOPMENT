@@ -17,6 +17,12 @@ CREATE TABLE restaurant.users (
     email TEXT NOT NULL,
     contact_number TEXT,
     password_hash TEXT NOT NULL,
+    google_sub TEXT,
+    google_full_name TEXT,
+    google_picture_url TEXT CHECK (
+        google_picture_url IS NULL OR google_picture_url ~ '^https://'
+    ),
+    auth_version INTEGER NOT NULL DEFAULT 0 CHECK (auth_version >= 0),
     role TEXT NOT NULL CHECK (role IN ('staff', 'cashier', 'admin', 'customer')),
     deleted_at TIMESTAMP WITHOUT TIME ZONE,
     created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -28,6 +34,21 @@ CREATE UNIQUE INDEX users_username_lower_unique_idx
 
 CREATE UNIQUE INDEX users_email_lower_unique_idx
     ON restaurant.users (lower(email));
+
+CREATE UNIQUE INDEX users_google_sub_unique_idx
+    ON restaurant.users (google_sub)
+    WHERE google_sub IS NOT NULL;
+
+CREATE TABLE restaurant.revoked_auth_tokens (
+    token_id TEXT PRIMARY KEY,
+    user_id INTEGER NOT NULL
+        REFERENCES restaurant.users (id) ON DELETE CASCADE,
+    expires_at TIMESTAMP WITHOUT TIME ZONE NOT NULL,
+    revoked_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX revoked_auth_tokens_expiry_idx
+    ON restaurant.revoked_auth_tokens (expires_at);
 
 -- Floor-plan tables and their current operational status.
 CREATE TABLE restaurant.restaurant_tables (

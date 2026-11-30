@@ -5,9 +5,6 @@ const { authenticate, allowRoles } = require("../middleware/auth");
 
 const requiredHandlers = {
   createOrder: orderController.createOrder,
-<<<<<<< HEAD
-  getReceipt: orderController.getReceipt,
-=======
   getPendingPaymentOrders: orderController.getPendingPaymentOrders,
   getDineInPaymentRequests: orderController.getDineInPaymentRequests,
   getPendingDineInRefunds: orderController.getPendingDineInRefunds,
@@ -17,7 +14,6 @@ const requiredHandlers = {
   getCustomerPaymentStatus: orderController.getCustomerPaymentStatus,
   getReceipt: orderController.getReceipt,
   getCategorySales: orderController.getCategorySales,
->>>>>>> dec813b30e6e693a0d780375b8a2669b5c157d50
   getKdsOrders: orderController.getKdsOrders,
   getOrderHistory: orderController.getOrderHistory,
   getTodayIncome: orderController.getTodayIncome,
@@ -31,14 +27,6 @@ for (const [name, handler] of Object.entries(requiredHandlers)) {
   }
 }
 
-<<<<<<< HEAD
-router.post("/", requiredHandlers.createOrder);
-router.get("/receipt", requiredHandlers.getReceipt);
-router.get("/kds", authenticate, allowRoles("admin", "staff"), requiredHandlers.getKdsOrders);
-router.get("/history", authenticate, allowRoles("admin"), requiredHandlers.getOrderHistory);
-router.get("/income/today", authenticate, allowRoles("admin"), requiredHandlers.getTodayIncome);
-router.patch("/:id/status", authenticate, allowRoles("admin", "staff"), requiredHandlers.updateStatus);
-=======
 router.post("/", authenticate, allowRoles("customer"), requiredHandlers.createOrder);
 router.get("/receipt", requiredHandlers.getReceipt);
 router.get(
@@ -88,7 +76,6 @@ router.get("/kds", authenticate, allowRoles("admin", "staff", "cashier"), requir
 router.get("/history", authenticate, allowRoles("admin"), requiredHandlers.getOrderHistory);
 router.get("/income/today", authenticate, allowRoles("admin"), requiredHandlers.getTodayIncome);
 router.patch("/:id/status", authenticate, allowRoles("admin", "staff", "cashier"), requiredHandlers.updateStatus);
->>>>>>> dec813b30e6e693a0d780375b8a2669b5c157d50
 router.delete("/:id", authenticate, allowRoles("admin"), requiredHandlers.deleteOrder);
 
 module.exports = router;

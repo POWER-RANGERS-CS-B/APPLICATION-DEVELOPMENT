@@ -8,8 +8,6 @@ let activeFloor = 1;
 let floorChairs = [];
 let floorTables = [];
 let selectedTableId = null;
-<<<<<<< HEAD
-=======
 let dineInHeldTableId = null;
 let reservationPhoneInput = null;
 let reservationPhoneUtilsReady = false;
@@ -42,7 +40,6 @@ let floorPlanResizeObserver = null;
 let floorPlanResizeFrame = 0;
 let floorPlanFallbackResizeHandler = null;
 let floorPlanScalingAbortController = null;
->>>>>>> dec813b30e6e693a0d780375b8a2669b5c157d50
 
 const FLOOR_PLAN_DESIGN_WIDTH = 760;
 const FLOOR_PLAN_ZOOM_LEVELS = [1, 1.25, 1.5, 1.75, 2, 2.25, 2.5];
@@ -141,54 +138,33 @@ function positionCustomerThemeSwitch(signedIn) {
   }
 }
 
-async function updateCustomerNavigation() {
-  const cachedUser = typeof getUser === "function" ? getUser() : {};
-  const token = typeof getToken === "function" ? getToken() : localStorage.getItem("token");
+function renderCustomerNavigation(user, signedIn, refreshId) {
+  if (refreshId !== customerNavigationRefreshId) return;
   const authLinks = document.getElementById("customerAuthLinks");
   const sessionActions = document.getElementById("customerSessionActions");
   const welcome = document.getElementById("customerWelcomeName");
-  const refreshId = ++customerNavigationRefreshId;
-  let user = {};
-  let signedIn = false;
+  const accountButton = document.getElementById("customerAccountButton");
+  const accountName = user.google_full_name || user.full_name || user.fullName || user.name;
 
-  if (cachedUser.role === "customer" && token) {
-    if (authLinks) authLinks.hidden = true;
-    if (sessionActions) sessionActions.hidden = true;
-    try {
-      const profile = await request("/customers/profile");
-      if (refreshId !== customerNavigationRefreshId) return;
-      user = { ...cachedUser, ...profile };
-      signedIn = true;
-    } catch (error) {
-      if (refreshId !== customerNavigationRefreshId) return;
-      console.error("Could not verify the customer session:", error.message);
-    }
-  }
-
+  updateCustomerAccountIdentity(signedIn ? user : {});
   if (authLinks) authLinks.hidden = signedIn;
   if (sessionActions) sessionActions.hidden = !signedIn;
   positionCustomerThemeSwitch(signedIn);
   if (welcome) welcome.textContent = signedIn
-    ? user.full_name || user.fullName || user.name || ""
+    ? accountName || ""
     : "";
+  if (accountButton) {
+    accountButton.setAttribute(
+      "aria-label",
+      signedIn && accountName ? `Open ${accountName}'s account` : "Open user profile menu"
+    );
+    accountButton.title = signedIn && accountName ? accountName : "";
+  }
   if (signedIn) setCustomerAuthMenuOpen(false);
   const avatarImage = document.getElementById("customerAvatarImage");
   const avatarIcon = document.querySelector("#customerAvatar [data-lucide]");
-  const avatarUrl = user.picture || user.avatar_url || user.profile_picture_url || "";
-  const safeAvatarUrl = typeof avatarUrl === "string" && /^https:\/\//i.test(avatarUrl);
-  if (avatarImage) {
-    avatarImage.hidden = !signedIn || !safeAvatarUrl;
-    if (signedIn && safeAvatarUrl && avatarImage.src !== avatarUrl) {
-      avatarImage.src = avatarUrl;
-      avatarImage.onerror = () => {
-        avatarImage.hidden = true;
-        if (avatarIcon) avatarIcon.hidden = false;
-      };
-    } else if (!safeAvatarUrl) {
-      avatarImage.removeAttribute("src");
-    }
-  }
-  if (avatarIcon) avatarIcon.hidden = signedIn && safeAvatarUrl && avatarImage && !avatarImage.hidden;
+  const avatarUrl = user.google_picture_url || user.picture || user.avatar_url || user.profile_picture_url || "";
+  updateCustomerAvatarImage(avatarImage, avatarIcon, signedIn ? avatarUrl : "");
   if (!signedIn && customerNotificationRefreshTimer) {
     clearInterval(customerNotificationRefreshTimer);
     customerNotificationRefreshTimer = null;
@@ -196,6 +172,28 @@ async function updateCustomerNavigation() {
   } else if (signedIn && !customerNotificationRefreshTimer) {
     void refreshCustomerNotifications();
     customerNotificationRefreshTimer = setInterval(refreshCustomerNotifications, 30000);
+  }
+}
+
+async function updateCustomerNavigation() {
+  const cachedUser = typeof getUser === "function" ? getUser() : {};
+  const token = typeof getToken === "function" ? getToken() : localStorage.getItem("token");
+  const refreshId = ++customerNavigationRefreshId;
+  const hasCustomerSession = cachedUser.role === "customer" && Boolean(token);
+
+  renderCustomerNavigation(hasCustomerSession ? cachedUser : {}, hasCustomerSession, refreshId);
+  if (!hasCustomerSession) return;
+
+  try {
+    const profile = await request("/customers/profile");
+    if (refreshId !== customerNavigationRefreshId) return;
+    const user = { ...cachedUser, ...profile };
+    localStorage.setItem("user", JSON.stringify(user));
+    renderCustomerNavigation(user, true, refreshId);
+  } catch (error) {
+    if (refreshId !== customerNavigationRefreshId) return;
+    console.error("Could not verify the customer session:", error.message);
+    renderCustomerNavigation({}, false, refreshId);
   }
 }
 
@@ -258,10 +256,7 @@ function showChoicePanel() {
   orderType = null;
   selectedChairIds = [];
   selectedTableId = null;
-<<<<<<< HEAD
-=======
   dineInHeldTableId = null;
->>>>>>> dec813b30e6e693a0d780375b8a2669b5c157d50
   cart = [];
   reservationDetails = null;
 
@@ -298,10 +293,7 @@ function showReservationSection() {
   orderType = "reservation";
   selectedChairIds = [];
   selectedTableId = null;
-<<<<<<< HEAD
-=======
   dineInHeldTableId = null;
->>>>>>> dec813b30e6e693a0d780375b8a2669b5c157d50
   reservationDetails = null;
   updateChairSelectionUI();
   updateCartTotal();
@@ -518,19 +510,10 @@ async function continueReservationToChairs() {
 
   const date = document.getElementById("reservationDate")?.value;
   const time = document.getElementById("reservationTime")?.value;
-<<<<<<< HEAD
-  const name =
-    document.getElementById("reservationName")?.value.trim() ||
-    localStorage.getItem("full_name") ||
-    "Customer";
-  const contactInput = document.getElementById("reservationContact");
-  const localMobileNumber = contactInput?.value.trim() || "";
-=======
   const name = document.getElementById("reservationName")?.value.trim();
   const contact = reservationPhoneInput?.getNumber();
   const selectedCountry = reservationPhoneInput?.getSelectedCountry();
   const contactCountry = selectedCountry?.iso2;
->>>>>>> dec813b30e6e693a0d780375b8a2669b5c157d50
 
   if (!date || !time) {
     alert("Please select reservation date and time.");
@@ -543,14 +526,6 @@ async function continueReservationToChairs() {
     document.getElementById("reservationContact")?.focus();
     return;
   }
-
-  if (!/^9\d{9}$/.test(localMobileNumber)) {
-    alert("Enter a valid 10-digit Philippine mobile number starting with 9.");
-    contactInput?.focus();
-    return;
-  }
-
-  const contact = `+63${localMobileNumber}`;
 
   reservationDetails = {
     date,
@@ -623,10 +598,7 @@ async function chooseType(type) {
   orderType = type;
   selectedChairIds = [];
   selectedTableId = null;
-<<<<<<< HEAD
-=======
   dineInHeldTableId = null;
->>>>>>> dec813b30e6e693a0d780375b8a2669b5c157d50
   cart = [];
   updateChairSelectionUI();
   updateCartTotal();
@@ -669,54 +641,6 @@ const restaurantBlueprint = {
   ]
 };
 
-<<<<<<< HEAD
-function getChairPosition(chairCount, index) {
-  const positions = {
-    2: [
-      { x: -55, y: 0 },
-      { x: 55, y: 0 }
-    ],
-
-    4: [
-      { x: 0, y: -65 },
-      { x: 65, y: 0 },
-      { x: 0, y: 65 },
-      { x: -65, y: 0 }
-    ],
-
-    6: [
-      { x: -75, y: -40 },
-      { x: 0, y: -55 },
-      { x: 75, y: -40 },
-      { x: -75, y: 40 },
-      { x: 0, y: 55 },
-      { x: 75, y: 40 }
-    ],
-
-    8: [
-      { x: -85, y: -55 },
-      { x: -28, y: -55 },
-      { x: 28, y: -55 },
-      { x: 85, y: -55 },
-      { x: -85, y: 55 },
-      { x: -28, y: 55 },
-      { x: 28, y: 55 },
-      { x: 85, y: 55 }
-    ],
-
-    10: [
-      { x: -48, y: -65 },
-      { x: 0, y: -65 },
-      { x: 48, y: -65 },
-      { x: -48, y: 65 },
-      { x: 0, y: 65 },
-      { x: 48, y: 65 },
-      { x: -105, y: 0 },
-      { x: 105, y: 0 },
-      { x: -85, y: -65 },
-      { x: 85, y: 65 }
-    ]
-=======
 function getChairPosition(chairCount, index, shape) {
   const radiusX = shape === "rect-large" ? 112 : shape === "rect-medium" ? 100 : shape === "circle" ? 78 : 68;
   const radiusY = shape === "rect-large" ? 70 : shape === "rect-medium" ? 64 : shape === "circle" ? 78 : 48;
@@ -724,7 +648,6 @@ function getChairPosition(chairCount, index, shape) {
   return {
     x: Math.round(Math.cos(angle) * radiusX),
     y: Math.round(Math.sin(angle) * radiusY)
->>>>>>> dec813b30e6e693a0d780375b8a2669b5c157d50
   };
 }
 
@@ -733,15 +656,10 @@ async function loadFloorPlan() {
   let tables = [];
 
   try {
-    const tableQuery = new URLSearchParams();
-    if (orderType === "reservation" && reservationDetails?.date && reservationDetails?.time) {
-      tableQuery.set("reservation_date", reservationDetails.date);
-      tableQuery.set("reservation_time", reservationDetails.time);
-    }
-    const tableQueryString = tableQuery.toString();
-    const tablePath = tableQueryString ? `/tables?${tableQueryString}` : "/tables";
-    const chairData = await request("/chairs");
-    const tableData = await request(tablePath);
+    const [chairData, tableData] = await Promise.all([
+      request("/chairs"),
+      request("/tables")
+    ]);
 
     floorChairs = Array.isArray(chairData) ? chairData : [];
     floorTables = Array.isArray(tableData) ? tableData : [];
@@ -775,22 +693,6 @@ function renderFloorPlan() {
   floorPlan.dataset.floor = String(activeFloor);
   floorPlan.innerHTML = "";
 
-<<<<<<< HEAD
-  const tablesOnFloor = restaurantBlueprint.tables.filter(
-    (table) => table.floor === activeFloor
-  );
-
-  tablesOnFloor.forEach((blueprintTable) => {
-    const realTable =
-      floorTables.find((t) => Number(t.id ?? t.table_id) === Number(blueprintTable.id)) || {
-        id: blueprintTable.id,
-        table_id: blueprintTable.id,
-        table_name: `T${blueprintTable.id}`
-      };
-
-    const tableChairs = floorChairs.filter(
-      (c) => Number(c.table_id ?? c.tableId) === Number(blueprintTable.id)
-=======
   const configuredTables = [...floorTables].sort(
     (first, second) => Number(first.id ?? first.table_id) - Number(second.id ?? second.table_id)
   );
@@ -821,18 +723,12 @@ function renderFloorPlan() {
 
     const tableChairs = floorChairs.filter(
       (c) => Number(c.table_id ?? c.tableId) === realTableId
->>>>>>> dec813b30e6e693a0d780375b8a2669b5c157d50
     );
 
     const chairSource = tableChairs;
 
     const isAvailable =
       String(realTable.status || "vacant").toLowerCase() === "vacant" &&
-      chairSource.length > 0 &&
-      chairSource.every((chair) => String(chair.status || "vacant").toLowerCase() === "vacant");
-
-    const isAvailable =
-      String(realTable.effective_status || realTable.status || "vacant").toLowerCase() === "vacant" &&
       chairSource.length > 0 &&
       chairSource.every((chair) => String(chair.status || "vacant").toLowerCase() === "vacant");
 
@@ -844,19 +740,6 @@ function renderFloorPlan() {
     const tableBox = document.createElement("button");
     tableBox.type = "button";
     tableBox.className = `table-box ${blueprintTable.shape} table-select`;
-<<<<<<< HEAD
-    tableBox.dataset.tableId = blueprintTable.id;
-    tableBox.classList.toggle("selected", selectedTableId === Number(blueprintTable.id));
-    tableBox.classList.toggle("unavailable", !isAvailable);
-    tableBox.disabled = !isAvailable;
-    tableBox.setAttribute("aria-pressed", String(selectedTableId === Number(blueprintTable.id)));
-    tableBox.title = isAvailable
-      ? `Select ${realTable.table_name || realTable.name || `Table ${blueprintTable.id}`} with ${chairSource.length} seats`
-      : `${realTable.table_name || realTable.name || `Table ${blueprintTable.id}`} is unavailable`;
-    tableBox.innerHTML = `<span>${realTable.table_name || realTable.name || `Table ${blueprintTable.id}`}</span><small>${chairSource.length} seats</small>`;
-    if (isAvailable) {
-      tableBox.addEventListener("click", () => selectTable(blueprintTable, chairSource));
-=======
     tableBox.dataset.tableId = realTableId;
     tableBox.classList.toggle("selected", selectedTableId === realTableId);
     tableBox.classList.toggle("unavailable", !isAvailable);
@@ -869,7 +752,6 @@ function renderFloorPlan() {
     tableBox.innerHTML = `<span>${realTable.table_name || realTable.name || `Table ${realTableId}`}</span><small>${chairSource.length} seats</small>${occupiedLabel}`;
     if (isAvailable) {
       tableBox.addEventListener("click", () => selectTable(realTable, chairSource));
->>>>>>> dec813b30e6e693a0d780375b8a2669b5c157d50
     }
 
     tableGroup.appendChild(tableBox);
@@ -877,24 +759,11 @@ function renderFloorPlan() {
     chairSource.forEach((chair, index) => {
       const status = String(chair.status || "vacant").toLowerCase();
 
-<<<<<<< HEAD
-      const pos = getChairPosition(chairSource.length, index);
-=======
       const pos = getChairPosition(chairSource.length, index, blueprintTable.shape);
->>>>>>> dec813b30e6e693a0d780375b8a2669b5c157d50
 
       const chairEl = document.createElement("span");
       chairEl.type = "button";
       chairEl.className = `chair ${status}`;
-<<<<<<< HEAD
-      if (selectedTableId === Number(blueprintTable.id)) chairEl.classList.add("selected");
-      chairEl.textContent = `C${index + 1}`;
-      chairEl.style.left = `calc(50% + ${pos.x}px)`;
-      chairEl.style.top = `calc(50% + ${pos.y}px)`;
-      chairEl.title = `Table ${blueprintTable.id} - Chair ${index + 1}`;
-      chairEl.dataset.tableId = blueprintTable.id;
-      chairEl.setAttribute("aria-hidden", "true");
-=======
       if (selectedTableId === realTableId) chairEl.classList.add("selected");
       chairEl.textContent = chair.chair_label || `C${index + 1}`;
       chairEl.style.left = `calc(50% + ${pos.x}px)`;
@@ -903,52 +772,12 @@ function renderFloorPlan() {
       chairEl.dataset.tableId = realTableId;
       chairEl.setAttribute("aria-label", `${realTable.table_name || `Table ${realTableId}`}, chair ${chair.chair_label || index + 1}, ${status}`);
       chairEl.tabIndex = 0;
->>>>>>> dec813b30e6e693a0d780375b8a2669b5c157d50
 
       tableGroup.appendChild(chairEl);
     });
 
     floorPlan.appendChild(tableGroup);
   });
-<<<<<<< HEAD
-
-  if (!tablesOnFloor.length) {
-    floorPlan.innerHTML = `<p class="floor-empty-message">No tables are configured on Floor ${activeFloor} yet.</p>`;
-  }
-}
-
-function selectTable(table, chairs) {
-  selectedTableId = Number(table.id);
-  selectedChairIds = chairs.map((chair) => chair.id);
-  renderFloorPlan();
-  updateChairSelectionUI();
-}
-
-function updateChairSelectionUI() {
-  const selectedTable = restaurantBlueprint.tables.find(
-    (table) => Number(table.id) === Number(selectedTableId)
-  );
-  const realTable = selectedTable && floorTables.find(
-    (table) => Number(table.id ?? table.table_id) === Number(selectedTableId)
-  );
-  const selectedTableLabel = document.getElementById("selectedTableLabel");
-  const lockButton = document.getElementById("lockChairsButton");
-
-  if (selectedTableLabel) {
-    selectedTableLabel.textContent = selectedTable
-      ? `${realTable?.table_name || realTable?.name || `Table ${selectedTable.id}`} · ${selectedChairIds.length} seats`
-      : "None";
-  }
-  if (lockButton) {
-    lockButton.textContent = selectedTable
-      ? `Reserve Table ${selectedTable.id} & continue`
-      : "Select a table to continue";
-    lockButton.disabled = !selectedTable;
-  }
-}
-
-async function lockSelectedChairs() {
-=======
 
   if (!renderedTables) {
     floorPlan.innerHTML = `<p class="floor-empty-message">No restaurant tables are configured on Floor ${activeFloor}. Add tables and chairs in the database, then reload this page.</p>`;
@@ -1111,7 +940,6 @@ function updateChairSelectionUI() {
 async function lockSelectedChairs() {
   if (chairHoldInProgress) return;
 
->>>>>>> dec813b30e6e693a0d780375b8a2669b5c157d50
   if (!selectedTableId) {
     alert("Please select an available table.");
     return;
@@ -1132,11 +960,6 @@ async function lockSelectedChairs() {
   try {
     const lockedChairs = await request("/chairs/lock", {
       method: "POST",
-<<<<<<< HEAD
-      body: JSON.stringify({ tableId: selectedTableId })
-    });
-    selectedChairIds = lockedChairs.map((chair) => chair.id);
-=======
       body: JSON.stringify({ tableId: selectedTableId, orderType })
     });
     selectedChairIds = lockedChairs.map((chair) => chair.id);
@@ -1148,21 +971,14 @@ async function lockSelectedChairs() {
     dineInHeldTableId = Number(selectedTableId);
     showSection("menuSection", 3);
     await loadMenu();
->>>>>>> dec813b30e6e693a0d780375b8a2669b5c157d50
   } catch (error) {
     alert("Cannot reserve table: " + error.message);
     selectedTableId = null;
     selectedChairIds = [];
-<<<<<<< HEAD
-    updateChairSelectionUI();
-    await loadFloorPlan();
-    return;
-=======
     await loadFloorPlan();
   } finally {
     chairHoldInProgress = false;
     updateChairSelectionUI();
->>>>>>> dec813b30e6e693a0d780375b8a2669b5c157d50
   }
 }
 
@@ -1589,11 +1405,58 @@ function setCustomerAccountView(view) {
 function updateCustomerAccountIdentity(profile) {
   const name = document.getElementById("customerAccountDisplayName");
   const email = document.getElementById("customerAccountDisplayEmail");
-  if (name) name.textContent = profile.full_name || profile.fullName || "—";
+  if (name) name.textContent = profile.google_full_name || profile.full_name || profile.fullName || "—";
   if (email) {
     email.textContent = profile.email || "";
     email.hidden = !profile.email;
   }
+  const avatarImage = document.getElementById("customerAccountIdentityAvatarImage");
+  const avatarIcon = document.querySelector(".customer-account-identity-avatar [data-lucide]");
+  const avatarUrl = profile.google_picture_url || profile.picture || profile.avatar_url || profile.profile_picture_url || "";
+  updateCustomerAvatarImage(avatarImage, avatarIcon, avatarUrl);
+}
+
+function updateCustomerAvatarImage(image, fallbackIcon, avatarUrl) {
+  if (!image) return;
+  const avatarContainer = image.parentElement;
+  const setProfileImageVisible = (isVisible) => {
+    image.hidden = !isVisible;
+    avatarContainer?.classList.toggle("has-profile-image", isVisible);
+    if (fallbackIcon) fallbackIcon.hidden = isVisible;
+  };
+  const safeUrl = typeof avatarUrl === "string" && /^https:\/\//i.test(avatarUrl)
+    ? avatarUrl
+    : "";
+
+  if (!safeUrl) {
+    setProfileImageVisible(false);
+    image.removeAttribute("src");
+    image.dataset.profileImageUrl = "";
+    image.onload = null;
+    image.onerror = null;
+    return;
+  }
+
+  if (image.dataset.profileImageUrl === safeUrl) {
+    if (image.complete && image.naturalWidth > 0) {
+      setProfileImageVisible(true);
+    }
+    return;
+  }
+
+  setProfileImageVisible(false);
+  image.dataset.profileImageUrl = safeUrl;
+  image.onload = () => {
+    if (image.dataset.profileImageUrl !== safeUrl) return;
+    setProfileImageVisible(true);
+  };
+  image.onerror = () => {
+    if (image.dataset.profileImageUrl !== safeUrl) return;
+    setProfileImageVisible(false);
+    image.removeAttribute("src");
+    image.dataset.profileImageUrl = "";
+  };
+  image.src = safeUrl;
 }
 
 async function loadCustomerAccountIdentity() {
@@ -1613,7 +1476,8 @@ async function loadCustomerProfile() {
   try {
     const profile = await request("/customers/profile");
     updateCustomerAccountIdentity(profile);
-    document.getElementById("customerProfileName").textContent = profile.full_name || "—";
+    document.getElementById("customerProfileName").textContent =
+      profile.google_full_name || profile.full_name || "—";
     document.getElementById("customerProfileEmail").textContent = profile.email || "—";
     document.getElementById("customerProfileContact").textContent = profile.contact_number || "—";
   } catch (requestError) {
@@ -1663,6 +1527,11 @@ function updateCustomerNotificationCounts(unreadCount) {
   const menuCount = document.getElementById("customerMenuUnreadCount");
   const dialogCount = document.getElementById("customerDialogUnreadCount");
   const accountButton = document.getElementById("customerAccountButton");
+  const user = typeof getUser === "function" ? getUser() : {};
+  const accountName = user.google_full_name || user.full_name || user.fullName || user.name;
+  const accountLabel = accountName
+    ? `Open ${accountName}'s account`
+    : "Open user profile menu";
   if (accountBadge) {
     accountBadge.textContent = displayCount;
     accountBadge.hidden = count === 0;
@@ -1679,8 +1548,8 @@ function updateCustomerNotificationCounts(unreadCount) {
     accountButton.setAttribute(
       "aria-label",
       count === 0
-        ? "Open user profile menu"
-        : `Open user profile menu, ${count} unread notification${count === 1 ? "" : "s"}`
+        ? accountLabel
+        : `${accountLabel}, ${count} unread notification${count === 1 ? "" : "s"}`
     );
   }
   syncCustomerMarkAllReadButton();
@@ -2153,15 +2022,6 @@ function renderMenu(items) {
 
   menuGrid.innerHTML = filtered.map((item, index) => {
     const name = getItemName(item);
-<<<<<<< HEAD
-    // Existing catalog images use local filename mappings; admin uploads use
-    // backend-relative paths, so resolve those against the API server origin.
-    const backendOrigin = `${window.location.protocol === "https:" ? "https:" : "http:"}//${window.location.hostname || "localhost"}:3000/`;
-    const uploadedImageUrl = item.image_url
-      ? new URL(item.image_url, backendOrigin).href
-      : "";
-    const imageUrl = foodImages[name] || uploadedImageUrl || "images/menu-images/default-food.png";
-=======
     const fallbackImageUrl = foodImages[name] || "";
     const storedImageUrl = item.image_url || "";
     const staleLocalJpeg = /^\/?images\/menu-images\/.+\.jpe?g$/i.test(storedImageUrl);
@@ -2173,7 +2033,6 @@ function renderMenu(items) {
       ? `${localPngImage[1]}.webp${localPngImage[2] || ""}`
       : selectedImageUrl;
     const imageFallbackUrl = localPngImage ? selectedImageUrl : fallbackImageUrl;
->>>>>>> dec813b30e6e693a0d780375b8a2669b5c157d50
     const stock = Number(item.stock_count ?? item.stock ?? 99);
     const price = Number(item.price || 0);
     const description = getItemDescription(item);
@@ -2323,23 +2182,6 @@ function closeCartDialogOnBackdrop(event) {
   if (event.target === event.currentTarget) closeCartDialog();
 }
 
-function openCartDialog() {
-  const dialog = document.getElementById("cartDialog");
-  if (!dialog || dialog.open) return;
-  dialog.showModal();
-  document.getElementById("floatingCartButton")?.setAttribute("aria-expanded", "true");
-}
-
-function closeCartDialog() {
-  const dialog = document.getElementById("cartDialog");
-  if (dialog?.open) dialog.close();
-  document.getElementById("floatingCartButton")?.setAttribute("aria-expanded", "false");
-}
-
-function closeCartDialogOnBackdrop(event) {
-  if (event.target === event.currentTarget) closeCartDialog();
-}
-
 function openPaymentPanel() {
   if (!cart.length) {
     alert("Please add at least one item before proceeding to payment.");
@@ -2415,16 +2257,6 @@ function selectPaymentCard(input) {
   input.closest(".payment-method-card")?.classList.add("active");
 }
 
-<<<<<<< HEAD
-function confirmPaymentAndOrder() {
-  const selectedPayment =
-    document.querySelector('input[name="paymentMethod"]:checked')?.value || "GCash";
-
-  if (selectedPayment === "Cash") {
-    alert("Cash payment is no longer available. Please choose GCash or Card.");
-    return;
-  }
-=======
 function validateDineInPaymentFields() {
   const referenceInput = document.getElementById("dineInGcashReference");
   const senderInput = document.getElementById("dineInGcashSenderName");
@@ -2434,7 +2266,6 @@ function validateDineInPaymentFields() {
   const senderError = document.getElementById("dineInGcashSenderNameError");
   const referenceValid = Boolean(reference) && reference.length <= 128;
   const senderValid = Boolean(senderName) && senderName.length <= 128;
->>>>>>> dec813b30e6e693a0d780375b8a2669b5c157d50
 
   if (referenceError) {
     referenceError.textContent = referenceValid
@@ -2739,7 +2570,7 @@ function downloadQrCode() {
   document.body.removeChild(link);
 }
 
-function placeOrder() {
+async function placeOrder() {
   if (!cart.length) {
     alert("Please add at least one item.");
     return;
@@ -2762,37 +2593,22 @@ function placeOrder() {
     ? "GCash"
     : document.querySelector('input[name="paymentMethod"]:checked')?.value || "Cash";
 
-<<<<<<< HEAD
-  // Gigamit nato ang anonymous async function module aron ma-process ang await nga walay error 🌟
-  (async () => {
-    try {
-      order = await request("/orders", {
-=======
   try {
       const order = await request("/orders", {
->>>>>>> dec813b30e6e693a0d780375b8a2669b5c157d50
         method: "POST",
         body: JSON.stringify({
           type: orderType || (selectedChairIds.length ? "dine_in" : null),
           chairIds: selectedChairIds,
           payment_method: selectedPayment,
-<<<<<<< HEAD
-          
-          // MAP RES DETAILS APIL ARON DILI MAG-NULL SA DATABASE 🌟
-=======
           gcash_reference: isDineIn ? document.getElementById("dineInGcashReference").value.trim() : null,
           gcash_sender_name: isDineIn ? document.getElementById("dineInGcashSenderName").value.trim() : null,
           
           // Include reservation details so the database receives the selected booking.
->>>>>>> dec813b30e6e693a0d780375b8a2669b5c157d50
           reservation_date: reservationDetails ? reservationDetails.date : null,
           reservation_time: reservationDetails ? reservationDetails.time : null,
           customer_name: reservationDetails ? reservationDetails.name : null,
           contact_number: reservationDetails ? reservationDetails.contact : null,
-<<<<<<< HEAD
-=======
           contact_country: reservationDetails ? reservationDetails.contactCountry : null,
->>>>>>> dec813b30e6e693a0d780375b8a2669b5c157d50
           num_guests: selectedChairIds.length || 1,
 
           items: cart.map((item) => ({
@@ -2802,14 +2618,11 @@ function placeOrder() {
         })
       });
 
-<<<<<<< HEAD
-=======
       if (isDineIn) {
         showDineInOrderPending(order);
         return;
       }
 
->>>>>>> dec813b30e6e693a0d780375b8a2669b5c157d50
       // Human malampuson ang request, ipadayon ang UI workflow
       const receiptTitle = document.getElementById("receiptTitle");
       if (receiptTitle) {
@@ -2821,38 +2634,16 @@ function placeOrder() {
         receiptIntro.textContent = "Show this QR code to the staff to view the official receipt.";
       }
 
-<<<<<<< HEAD
-      showSection("receiptSection", 4);
-
-      const qrBox = document.querySelector(".receipt-qr-box");
-      if (qrBox) {
-        qrBox.style.display = "block";
-=======
       showSection("receiptSection", 5);
 
       const qrBox = document.querySelector(".receipt-qr-box");
       if (qrBox) {
         qrBox.hidden = false;
->>>>>>> dec813b30e6e693a0d780375b8a2669b5c157d50
       }
 
       const qrImage = document.getElementById("qrImage");
 
       if (order.qr_code && qrImage) {
-<<<<<<< HEAD
-        qrImage.style.display = "block";
-        qrImage.src = order.qr_code;
-        qrImage.dataset.qr = order.qr_code;
-      }
-
-      document.getElementById("thankYouMessage").textContent =
-        `Thank you for dining with Dine-Ari! Your order has been placed successfully using ${selectedPayment}. Please show the QR code to the staff to view your receipt.`;
-
-    } catch (error) {
-      alert("Cannot place order: " + error.message);
-    }
-  })();
-=======
         qrImage.hidden = false;
         qrImage.style.display = "block";
         qrImage.src = order.qr_code;
@@ -2885,45 +2676,19 @@ function placeOrder() {
       confirmButton.textContent = originalButtonText || "Confirm Payment";
     }
   }
->>>>>>> dec813b30e6e693a0d780375b8a2669b5c157d50
 }
 
 
 document.addEventListener("DOMContentLoaded", () => {
-<<<<<<< HEAD
-=======
   initializeFloorPlanScaling();
   window.addEventListener("pageshow", (event) => {
     if (event.persisted) initializeFloorPlanScaling();
   });
 
->>>>>>> dec813b30e6e693a0d780375b8a2669b5c157d50
   const cartDialog = document.getElementById("cartDialog");
   cartDialog?.addEventListener("close", () => {
     document.getElementById("floatingCartButton")?.setAttribute("aria-expanded", "false");
   });
-<<<<<<< HEAD
-
-  updateCartTotal();
-
-  setInterval(() => {
-    const floorSection = document.getElementById("floorSection");
-    if (floorSection && floorSection.style.display !== "none") {
-      loadFloorPlan();
-    }
-  }, 5000);
-
-  if (
-    !localStorage.getItem("token") &&
-    !localStorage.getItem("dinequeue_token") &&
-    !location.pathname.includes("index.html")
-  ) {
-    console.warn("No token found. If auth redirects are handled by api.js, ignore this warning.");
-  }
-
-  showChoicePanel();
-});
-=======
   document.getElementById("customerAuthMenuButton")?.addEventListener("click", (event) => {
     const button = event.currentTarget;
     const shouldOpen = button.getAttribute("aria-expanded") !== "true";
@@ -3058,6 +2823,12 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     }
   });
+  window.addEventListener("dineari:customer-auth-state-changed", () => {
+    void updateCustomerNavigation();
+    if (getUser().role === "customer" && getToken()) {
+      void refreshCustomerNotifications();
+    }
+  });
 
   updateCartTotal();
   updateCustomerNavigation();
@@ -3077,4 +2848,3 @@ document.addEventListener("DOMContentLoaded", () => {
     void chooseType("dine_in");
   }
 });
->>>>>>> dec813b30e6e693a0d780375b8a2669b5c157d50

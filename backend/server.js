@@ -1,13 +1,66 @@
 const express = require("express");
 const cors = require("cors");
+const helmet = require("helmet");
+const { rateLimit } = require("express-rate-limit");
 const path = require("path");
 const orderModel = require("./models/orderModel");
 
 const app = express();
 
-app.use(cors());
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+const allowedOrigins = new Set(
+  (process.env.CORS_ORIGINS || "")
+    .split(",")
+    .map((origin) => origin.trim())
+    .filter(Boolean)
+    .map((origin) => {
+      let parsedOrigin;
+      try {
+        parsedOrigin = new URL(origin);
+      } catch {
+        throw new Error("CORS_ORIGINS must contain valid absolute origins.");
+      }
+      if (
+        parsedOrigin.origin !== origin ||
+        (process.env.NODE_ENV === "production" && parsedOrigin.protocol !== "https:")
+      ) {
+        throw new Error("CORS_ORIGINS entries must be exact origins and use HTTPS in production.");
+      }
+      return parsedOrigin.origin;
+    })
+);
+
+if (process.env.TRUST_PROXY_HOPS !== undefined) {
+  const trustedProxyHops = Number(process.env.TRUST_PROXY_HOPS);
+  if (!Number.isSafeInteger(trustedProxyHops) || trustedProxyHops < 0 || trustedProxyHops > 10) {
+    throw new Error("TRUST_PROXY_HOPS must be an integer between 0 and 10.");
+  }
+  app.set("trust proxy", trustedProxyHops);
+}
+
+app.disable("x-powered-by");
+app.use(helmet({
+  contentSecurityPolicy: false,
+  crossOriginOpenerPolicy: { policy: "same-origin-allow-popups" },
+  crossOriginResourcePolicy: false,
+}));
+app.use(cors({
+  origin(origin, callback) {
+    callback(null, !origin || allowedOrigins.has(origin));
+  },
+  methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+  allowedHeaders: ["Content-Type", "Authorization", "X-Requested-With"],
+  maxAge: 600,
+}));
+app.use(express.json({ limit: "100kb" }));
+app.use(express.urlencoded({ extended: false, limit: "100kb" }));
+
+const apiRateLimit = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 300,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: { message: "Too many requests. Please try again later." },
+});
 
 const staticImageOptions = {
   setHeaders(res, filePath) {
@@ -24,9 +77,6 @@ const staticImageOptions = {
 app.use(
   express.static(
     path.join(__dirname, "../frontend"),
-<<<<<<< HEAD
-    { index: false }
-=======
     { index: false, ...staticImageOptions }
   )
 );
@@ -59,10 +109,12 @@ app.use(
   express.static(
     path.join(__dirname, "node_modules/chart.js/dist"),
     { maxAge: "1d" }
->>>>>>> dec813b30e6e693a0d780375b8a2669b5c157d50
   )
 );
 
+/* ======================================
+   STATIC IMAGES
+====================================== */
 
 app.use(
   "/images",
@@ -76,11 +128,7 @@ app.use(
 
 app.get("/", (req, res) => {
   res.sendFile(
-<<<<<<< HEAD
-    path.join(__dirname, "../frontend/choice.html")
-=======
     path.join(__dirname, "../frontend/welcome.html")
->>>>>>> dec813b30e6e693a0d780375b8a2669b5c157d50
   );
 });
 
@@ -88,6 +136,7 @@ app.get("/", (req, res) => {
    API ROUTES
 ====================================== */
 
+app.use("/api", apiRateLimit);
 app.use("/api/auth", require("./routes/authRoutes"));
 app.use("/api/customers", require("./routes/customerRoutes"));
 app.use("/api/menu", require("./routes/menuRoutes"));
@@ -98,22 +147,25 @@ app.use("/api/history", require("./routes/historyRoutes"));
 app.use("/api/chairs", require("./routes/chairRoutes"));
 app.use("/api/tables", require("./routes/tableRoutes"));
 app.use("/api/staff", require("./routes/staffRoutes"));
-<<<<<<< HEAD
-
-// --- ADD THESE ALIAS ROUTES TO PREVENT 404 ERRORS IN ADMIN DASHBOARD ---
-app.get("/api/users", (req, res) => {
-  // Routes staff data to /api/users if admin dashboard expects it
-  req.url = "/";
-  require("./routes/staffRoutes")(req, res);
-});
-
-app.get("/api/audit-logs", (req, res) => {
-  res.json([]); // Returns empty audit log array safely until custom table is created
-});
-=======
 app.use("/api/users", require("./routes/userRoutes"));
 app.use("/api/audit-logs", require("./routes/auditRoutes"));
->>>>>>> dec813b30e6e693a0d780375b8a2669b5c157d50
+
+app.use((error, req, res, next) => {
+  if (res.headersSent) return next(error);
+
+  const status = error.status ||
+    error.statusCode ||
+    (error.code === "LIMIT_FILE_SIZE" ? 413 : undefined);
+  const clientError = Number.isInteger(status) && status >= 400 && status < 500;
+  console.error("Request processing failed.", {
+    method: req.method,
+    errorType: error.name || "Error",
+    errorCode: error.code,
+  });
+  res.status(clientError ? status : 500).json({
+    message: clientError ? error.message : "The request could not be completed.",
+  });
+});
 
 /* ======================================
    START SERVER
@@ -122,12 +174,6 @@ app.use("/api/audit-logs", require("./routes/auditRoutes"));
 const PORT = Number(process.env.PORT) || 3000;
 const HOST = process.env.HOST || "0.0.0.0";
 
-<<<<<<< HEAD
-app.listen(PORT, HOST, () => {
-  console.log(`Server listening on ${HOST}:${PORT}`);
-  console.log(`Open Dine-Ari at http://localhost:${PORT}`);
-});
-=======
 if (require.main === module) {
   app.listen(PORT, HOST, () => {
     console.log(`Server listening on ${HOST}:${PORT}`);
@@ -144,4 +190,3 @@ if (require.main === module) {
 }
 
 module.exports = app;
->>>>>>> dec813b30e6e693a0d780375b8a2669b5c157d50

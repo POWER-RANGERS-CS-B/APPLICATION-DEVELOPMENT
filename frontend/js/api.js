@@ -82,6 +82,10 @@ function getUser() {
   }
 }
 
+function notifyCustomerAuthStateChanged() {
+  window.dispatchEvent(new CustomEvent("dineari:customer-auth-state-changed"));
+}
+
 function saveSession(data) {
   const user = data?.user || data?.account || data;
 
@@ -100,6 +104,7 @@ function saveSession(data) {
   localStorage.setItem("user_id", user.id || user.user_id || "");
   localStorage.setItem("full_name", user.fullName || user.full_name || user.name || "");
   localStorage.setItem("email", user.email || "");
+  notifyCustomerAuthStateChanged();
 
   return user;
 }
@@ -114,17 +119,15 @@ async function logoutTo(destination) {
   } finally {
     localStorage.clear();
     sessionStorage.clear();
+    notifyCustomerAuthStateChanged();
     location.href = destination;
   }
 }
 
-<<<<<<< HEAD
-=======
 function logout() {
   void logoutTo("index.html");
 }
 
->>>>>>> dec813b30e6e693a0d780375b8a2669b5c157d50
 function togglePasswordVisibility(inputId, toggleButton) {
   const passwordInput = document.getElementById(inputId);
 
@@ -135,8 +138,6 @@ function togglePasswordVisibility(inputId, toggleButton) {
   toggleButton.setAttribute("aria-label", isVisible ? "Show password" : "Hide password");
   toggleButton.setAttribute("aria-pressed", String(!isVisible));
 
-<<<<<<< HEAD
-=======
   const icon = toggleButton.querySelector("svg");
   if (icon && window.lucide) {
     icon.outerHTML = `<i data-lucide="${isVisible ? "eye" : "eye-off"}" aria-hidden="true"></i>`;
@@ -144,7 +145,6 @@ function togglePasswordVisibility(inputId, toggleButton) {
     return;
   }
 
->>>>>>> dec813b30e6e693a0d780375b8a2669b5c157d50
   const svg = toggleButton.querySelector("svg");
   if (svg) {
     if (isVisible) {
