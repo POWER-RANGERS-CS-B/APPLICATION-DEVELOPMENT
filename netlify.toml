@@ -1,0 +1,18 @@
+# The site is a static HTML/CSS/JS frontend (no framework) in `frontend/`.
+# Its pages load browser libraries from /vendor/*, which the Express backend
+# normally serves straight out of backend/node_modules. The build installs the
+# backend's npm dependencies (lockfile: backend/package-lock.json) and copies
+# the frontend plus those vendor files into `dist/`, which Netlify publishes.
+[build]
+  command = """
+    npm ci --prefix backend --omit=dev --no-audit --no-fund && \
+    rm -rf dist && cp -R frontend dist && mkdir -p dist/vendor && \
+    cp -R backend/node_modules/intl-tel-input/dist dist/vendor/intl-tel-input && \
+    cp -R backend/node_modules/lucide/dist/umd dist/vendor/lucide && \
+    cp -R backend/node_modules/@zxing/browser/umd dist/vendor/zxing && \
+    cp -R backend/node_modules/chart.js/dist dist/vendor/chart.js
+  """
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
