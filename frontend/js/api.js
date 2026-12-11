@@ -1,4 +1,8 @@
-const API_BASE = `${window.location.origin}/api`;
+const RENDER_API_BASE = "https://dineari-backend.onrender.com/api";
+const API_BASE = ["localhost", "127.0.0.1"].includes(window.location.hostname)
+  ? `${window.location.origin}/api`
+  : RENDER_API_BASE;
+
 
 function getToken() {
   const token = localStorage.getItem("token");
