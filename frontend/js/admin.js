@@ -23,6 +23,7 @@ let hourlyForecastChart = null;
 let latestReservationForecast = null;
 let categoryChartRefreshPromise = null;
 let pendingRejectionReservationId = null;
+let adminWorkspaceRefreshInProgress = false;
 const pendingAdminMutations = new Set();
 
 function beginAdminMutation(key) {
@@ -132,7 +133,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   await loadAdminWorkspace();
   initCharts();
-  setInterval(loadAdminWorkspace, 10000); // Live refresh every 10 seconds
+  setInterval(loadAdminWorkspace, 30000);
 });
 
 async function validateReservationQr() {
@@ -171,6 +172,9 @@ async function validateReservationQr() {
 
 // Main orchestrator to load all workspace sections from PostgreSQL backend
 async function loadAdminWorkspace() {
+  if (adminWorkspaceRefreshInProgress) return;
+  adminWorkspaceRefreshInProgress = true;
+
   try {
     await Promise.all([
       fetchProducts(),
@@ -181,6 +185,8 @@ async function loadAdminWorkspace() {
     renderAlerts();
   } catch (error) {
     console.error("Error synchronizing with PostgreSQL backend:", error);
+  } finally {
+    adminWorkspaceRefreshInProgress = false;
   }
 }
 
