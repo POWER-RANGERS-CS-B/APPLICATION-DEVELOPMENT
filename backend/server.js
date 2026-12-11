@@ -29,11 +29,18 @@ const allowedOrigins = new Set(
     })
 );
 
+let trustedProxyHops;
 if (process.env.TRUST_PROXY_HOPS !== undefined) {
-  const trustedProxyHops = Number(process.env.TRUST_PROXY_HOPS);
+  trustedProxyHops = Number(process.env.TRUST_PROXY_HOPS);
+} else if (process.env.RENDER?.toLowerCase() === "true") {
+  trustedProxyHops = 1;
+}
+
+if (trustedProxyHops !== undefined) {
   if (!Number.isSafeInteger(trustedProxyHops) || trustedProxyHops < 0 || trustedProxyHops > 10) {
     throw new Error("TRUST_PROXY_HOPS must be an integer between 0 and 10.");
   }
+  // Render forwards requests through one trusted edge proxy.
   app.set("trust proxy", trustedProxyHops);
 }
 
