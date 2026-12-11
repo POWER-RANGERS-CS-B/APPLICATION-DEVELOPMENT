@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="css/style.css" />
   <link rel="stylesheet" href="/vendor/intl-tel-input/css/intlTelInput.min.css" />
   <link rel="stylesheet" href="css/design-system.css?v=20261110-google-auth-fix-6" />
-  <script src="/vendor/lucide/lucide.min.js?v=1.67.0"></script>
+    <script src="/vendor/lucide/lucide.min.js?v=1.67.0" onerror="this.onerror=null;this.src='https://unpkg.com/lucide@latest/dist/umd/lucide.min.js';"></script>
 </head>
 <body class="customer-auth-page">
   <main class="page center-page">
@@ -140,10 +140,18 @@
       </div>
     </section>
   </main>
-  <script src="js/api.js?v=20261110-customer-auth-sync-1"></script>
+    <script src="js/api.js?v=20261110-customer-auth-sync-1"></script>
   <script src="js/auth.js?v=20261107-customer-dine-in-auth-1"></script>
   <script src="/vendor/intl-tel-input/js/intlTelInput.min.js"></script>
   <script src="js/customer-auth.js?v=20261110-google-auth-fix-9"></script>
-  <script>if (window.lucide) lucide.createIcons();</script>
+  <script>
+    function renderDineAriIcons() {
+      if (window.lucide && typeof window.lucide.createIcons === "function") {
+        window.lucide.createIcons();
+      }
+    }
+    renderDineAriIcons();
+    window.addEventListener("load", renderDineAriIcons);
+  </script>
 </body>
 </html>
