@@ -1,0 +1,9 @@
+{
+  "appId": "com.dineari.app",
+  "appName": "Dine-Ari",
+  "webDir": "frontend",
+  "server": {
+    "url": "https://dineari-backend.onrender.com",
+    "cleartext": false
+  }
+}

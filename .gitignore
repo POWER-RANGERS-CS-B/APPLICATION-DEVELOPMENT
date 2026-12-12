@@ -21,3 +21,18 @@ Thumbs.db
 
 # Netlify build output
 dist/
+
+node_modules/
+.gradle/
+build/
+out/
+.idea/
+local.properties
+.env
+.env.*
+!.env.example
+*.apk
+*.aab
+*.zip
+*.jks
+*.keystore
