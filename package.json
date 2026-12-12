@@ -1,0 +1,18 @@
+{
+  "name": "application-development-main",
+  "version": "1.0.0",
+  "description": "Team Roles & Responsibilities - Team Leader: Gwynyth Edzcharyz Q Gomonit - Developer: Guy Magcanta            : Glenn Gabriel Sanchez - Quality Assurance (QA): Zaira M. Alumbro - Project Manager: Kimberly O. Carin",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "@capacitor/android": "^9.1.1",
+    "@capacitor/cli": "^9.1.1",
+    "@capacitor/core": "^9.1.1"
+  }
+}
